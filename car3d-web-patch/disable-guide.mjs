@@ -18,6 +18,10 @@ if (gi >= 0) {
 }
 
 // 不加载新手引导脚本，首次打开不再弹出引导
+if (lines.some((l) => l.trim() === '<!-- 新手引导已关闭 -->') && !lines.some((l) => l.includes('<script src="guide.js"></script>')) && !lines.some((l) => l.includes('data-act="guide"'))) {
+  console.log('新手引导已经关闭');
+  process.exit(0);
+}
 let scriptOff = false;
 lines = lines.map((l) => {
   if (l.trim() === '<script src="guide.js"></script>') {
