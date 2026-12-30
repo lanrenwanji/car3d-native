@@ -1,0 +1,52 @@
+name: Deploy car3d-web (BYD export)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'car3d-web-patch/**'
+      - '.github/workflows/deploy-car3d-web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download upstream car3d-web
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/car3d-web.zip https://codeload.github.com/Cat-bl/car3d-web/zip/refs/heads/main
+          mkdir -p out
+          unzip -q /tmp/car3d-web.zip -d /tmp/car3d-web
+          cp -a /tmp/car3d-web/car3d-web-main/. out/
+      - name: Apply BYD-compatible GLB export patch
+        run: node car3d-web-patch/patch-car3d-web.mjs out
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
